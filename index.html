@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Recipe We Keep</title>
+<style>
+  :root{
+    --bg:#fbf5e9; --card:#fffdf8; --ink:#3a2a1c; --muted:#7a6552;
+    --accent:#c4561a; --accent-soft:#f3d9c4; --line:#e6d8c3; --good:#4f7a3a; --warm:#e9a23b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif;line-height:1.6}
+  main{max-width:720px;margin:0 auto;padding:32px 20px 80px}
+  h1,h2,h3{font-weight:normal;line-height:1.25}
+  h1{font-size:2.2rem;margin:0 0 8px}
+  h2{font-size:1.6rem;margin:0 0 12px}
+  .eyebrow{font-family:system-ui,sans-serif;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px;margin:20px 0;box-shadow:0 1px 0 rgba(0,0,0,.03)}
+  .fuzzy{font-size:1.25rem;font-style:italic;border-left:4px solid var(--warm);padding:6px 0 6px 16px;margin:16px 0}
+  button{font-family:system-ui,sans-serif;font-size:1rem;cursor:pointer}
+  .btn{background:var(--accent);color:#fff;border:none;border-radius:999px;padding:12px 24px}
+  .btn:hover{filter:brightness(1.08)}
+  .btn.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+  .choices{display:grid;gap:12px;margin-top:16px}
+  .choice{text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;color:var(--ink);width:100%}
+  .choice:hover{border-color:var(--accent);background:var(--accent-soft)}
+  .choice strong{display:block;font-family:system-ui,sans-serif;margin-bottom:2px}
+  .choice span{color:var(--muted);font-size:.95rem}
+  .choice.picked{border-color:var(--accent);background:var(--accent-soft)}
+  .choice.right{border-color:var(--good);background:#e8f1e0}
+  .choice.off{opacity:.75}
+  .progress{display:flex;gap:8px;margin:0 0 20px}
+  .dot{flex:1;height:6px;border-radius:4px;background:var(--line)}
+  .dot.on{background:var(--accent)}
+  .help{background:#fff7e6;border:1px dashed var(--warm);border-radius:12px;padding:16px;margin:16px 0}
+  .help h3{font-family:system-ui,sans-serif;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+  ul{margin:8px 0 0 20px;padding:0}
+  textarea,input[type=text]{width:100%;font:inherit;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+  .note{color:var(--muted);font-size:.95rem}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding:14px 0}
+  .row:first-of-type{border-top:none}
+  .tag{font-family:system-ui,sans-serif;font-size:.8rem;border-radius:999px;padding:3px 10px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+  .tag.ok{background:#e8f1e0;color:var(--good)}
+  .hidden{display:none}
+  .fade{animation:fade .4s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  footer{margin-top:40px;font-family:system-ui,sans-serif;font-size:.85rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<main id="app"></main>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---- content ---------------------------------------------------------
+  var STAGES = [
+    {
+      name: "The dal",
+      fuzzy: "\u201CBoil the dal with a little turmeric until it\u2019s soft. Water\u2014enough to cover, then a bit more.\u201D",
+      hint: "Toor dal needs plenty of water because it absorbs a lot as it cooks. You\u2019re looking for a texture, not a time: the grains should collapse when you press them.",
+      exact: [
+        "1 cup toor dal, rinsed",
+        "About 3 cups water",
+        "\u00BC tsp turmeric",
+        "Around 3 pressure-cooker whistles, or 35\u201345 minutes simmering"
+      ],
+      call: "Ask her: how do you know the dal is ready? What does it look like, and what does it feel like when you press it?",
+      q: "How will you know the dal is done?",
+      options: [
+        "When the timer runs out",
+        "When it turns bright yellow",
+        "When the grains mash easily under a spoon",
+        "When all the water has cooked off"
+      ],
+      correct: 2,
+      why: "Dal is done by texture. Times and quantities vary with the dal, the pot and the stove, so the number gets you close and your hands finish the job."
+    },
+    {
+      name: "The tang",
+      fuzzy: "\u201CTamarind about the size of a small lemon, soaked in warm water. Salt until it tastes right.\u201D",
+      hint: "Tamarind and salt both build as the pot simmers, so start with less than you think you need. You can always add more. You can\u2019t take it out.",
+      exact: [
+        "About 1 tbsp tamarind pulp, from a small soaked ball",
+        "1 tsp salt to start",
+        "Simmer 5\u201310 minutes, then taste"
+      ],
+      call: "Ask her: how do you decide when it\u2019s sour enough? Do you taste it as it simmers, or only at the end?",
+      q: "What is the best way to season it?",
+      options: [
+        "Add the full amount at once and don\u2019t touch it again",
+        "Add a little, simmer, taste, then adjust",
+        "Add extra salt now to be safe",
+        "Skip tasting\u2014the measurement is reliable"
+      ],
+      correct: 1,
+      why: "Flavors shift as they cook, and salt only goes in one direction. Tasting is how the cook stays in the loop, and it is the part a recipe can\u2019t do for you."
+    },
+    {
+      name: "The tadka",
+      fuzzy: "\u201CHeat the ghee. When the mustard seeds pop and it smells ready, pour it over.\u201D",
+      hint: "Hot fat pulls flavor out of spices fast. The smell is your signal. Seeds popping means the oil is hot enough, and the next few seconds matter most.",
+      exact: [
+        "1 tbsp ghee or oil",
+        "1 tsp mustard seeds, then \u00BD tsp cumin",
+        "2 dried red chilies, a few curry leaves, a pinch of asafoetida",
+        "Pour over the dal right away"
+      ],
+      call: "Ask her: what does \u201Cready\u201D smell like? How do you stop it from burning?",
+      q: "Why is the tadka added at the very end?",
+      options: [
+        "So the spices stay fragrant instead of cooking away",
+        "Because it\u2019s the cheapest step to do last",
+        "So the dal cools down faster",
+        "There\u2019s no reason, it\u2019s just tradition"
+      ],
+      correct: 0,
+      why: "Hot fat releases the aroma of the spices, and pouring it on at the end keeps that smell bright. Tradition often holds a reason like this, and it\u2019s easy to lose the reason while keeping the steps."
+    }
+  ];
+
+  var HELP = {
+    memory: { label: "From memory", short: "memory" },
+    hint:   { label: "A hint", short: "hint" },
+    exact:  { label: "Exact measurements", short: "exact" },
+    call:   { label: "Call her", short: "called" }
+  };
+
+  // ---- state -----------------------------------------------------------
+  var state = { step: -1, helps: [], answers: [], pending: null, notes: [] };
+  var app = document.getElementById("app");
+
+  // ---- helpers ---------------------------------------------------------
+  function el(tag, attrs, kids){
+    var n = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function(k){
+      if (k === "class") n.className = attrs[k];
+      else if (k === "text") n.textContent = attrs[k];
+      else if (k.indexOf("on") === 0) n.addEventListener(k.slice(2), attrs[k]);
+      else n.setAttribute(k, attrs[k]);
+    });
+    (kids || []).forEach(function(c){ if (c) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return n;
+  }
+  function clear(){ while(app.firstChild) app.removeChild(app.firstChild); }
+  function progress(){
+    var wrap = el("div", {class:"progress"});
+    STAGES.forEach(function(_, i){ wrap.appendChild(el("div", {class:"dot" + (i <= state.step ? " on" : "")})); });
+    return wrap;
+  }
+  function footer(){
+    return el("footer", {text:"A small project about the pull of the easy answer. Built with AI assistance as part of a course on humans and technology."});
+  }
+  function restart(){ state = { step:-1, helps:[], answers:[], pending:null, notes:[] }; render(); window.scrollTo(0,0); }
+
+  // ---- screens ---------------------------------------------------------
+  function intro(){
+    clear();
+    app.appendChild(el("div", {class:"fade"}, [
+      el("div", {class:"eyebrow", text:"An interactive reflection"}),
+      el("h1", {text:"The Recipe We Keep"}),
+      el("p", {text:"Not long ago I tried to make my grandmother\u2019s pappu from memory. I wasn\u2019t sure about the measurements, so I asked AI instead of calling her, and followed the answer without a second thought. It was fine. It just wasn\u2019t hers."}),
+      el("p", {text:"This page puts you in that kitchen. You\u2019ll get a few fuzzy instructions, the kind a grandparent actually gives. For each one you decide how much help to take. Then you\u2019ll explain back what you understood."}),
+      el("p", {class:"note", text:"There\u2019s no score and no wrong way to ask for help. Every option is always available."}),
+      el("button", {class:"btn", text:"Start cooking", onclick:function(){ state.step = 0; render(); }})
+    ]));
+    app.appendChild(footer());
+  }
+
+  function stageScreen(){
+    var s = STAGES[state.step];
+    clear();
+    var box = el("div", {class:"fade"});
+    box.appendChild(progress());
+    box.appendChild(el("div", {class:"eyebrow", text:"Step " + (state.step + 1) + " of " + STAGES.length + " \u00B7 " + s.name}));
+    box.appendChild(el("h2", {text:"What she told you"}));
+    box.appendChild(el("div", {class:"fuzzy", text:s.fuzzy}));
+    box.appendChild(el("p", {text:"How much help do you want?"}));
+
+    var choices = el("div", {class:"choices"});
+    [
+      ["memory","I\u2019ll work from what she said","Just the instruction above."],
+      ["hint","Give me a hint","A nudge about what to look for."],
+      ["exact","Give me the exact measurements","Clean numbers, like an AI would."],
+      ["call","I\u2019ll call her","Get questions to ask someone who knows."]
+    ].forEach(function(c){
+      choices.appendChild(el("button", {class:"choice", onclick:function(){ pickHelp(c[0]); }}, [
+        el("strong", {text:c[1]}), el("span", {text:c[2]})
+      ]));
+    });
+    box.appendChild(choices);
+    app.appendChild(box);
+    app.appendChild(footer());
+    window.scrollTo(0,0);
+  }
+
+  function pickHelp(kind){
+    var s = STAGES[state.step];
+    state.pending = kind;
+    clear();
+    var box = el("div", {class:"fade"});
+    box.appendChild(progress());
+    box.appendChild(el("div", {class:"eyebrow", text:s.name + " \u00B7 " + HELP[kind].label}));
+    box.appendChild(el("div", {class:"fuzzy", text:s.fuzzy}));
+
+    if (kind === "hint"){
+      box.appendChild(el("div", {class:"help"}, [el("h3", {text:"Hint"}), el("p", {text:s.hint})]));
+    } else if (kind === "exact"){
+      var ul = el("ul");
+      s.exact.forEach(function(line){ ul.appendChild(el("li", {text:line})); });
+      box.appendChild(el("div", {class:"help"}, [el("h3", {text:"Exact measurements"}), ul]));
+    } else if (kind === "call"){
+      var ta = el("textarea", {rows:"3", placeholder:"Optional: write down what you imagine she would say\u2026", id:"callnote"});
+      box.appendChild(el("div", {class:"help"}, [
+        el("h3", {text:"Questions to ask her"}),
+        el("p", {text:s.call}),
+        ta
+      ]));
+    } else {
+      box.appendChild(el("div", {class:"help"}, [
+        el("h3", {text:"Working from memory"}),
+        el("p", {text:"No extra help. You have her words and whatever you remember from watching her."})
+      ]));
+    }
+
+    box.appendChild(el("h2", {text:"Now explain it back"}));
+    box.appendChild(el("p", {text:s.q}));
+    var choices = el("div", {class:"choices"});
+    s.options.forEach(function(opt, i){
+      choices.appendChild(el("button", {class:"choice", onclick:function(){ submitAnswer(i); }}, [el("strong", {text:opt})]));
+    });
+    box.appendChild(choices);
+
+    box.appendChild(el("p", {class:"note"}, [
+      el("a", {href:"#", onclick:function(e){ e.preventDefault(); stageScreen(); }, text:"\u2190 Choose a different kind of help"})
+    ]));
+    app.appendChild(box);
+    app.appendChild(footer());
+    window.scrollTo(0,0);
+  }
+
+  function submitAnswer(i){
+    var s = STAGES[state.step];
+    var note = document.getElementById("callnote");
+    state.helps[state.step] = state.pending;
+    state.answers[state.step] = i;
+    state.notes[state.step] = note ? note.value : "";
+    showFeedback(i);
+  }
+
+  function showFeedback(i){
+    var s = STAGES[state.step];
+    clear();
+    var box = el("div", {class:"fade"});
+    box.appendChild(progress());
+    box.appendChild(el("div", {class:"eyebrow", text:s.name}));
+    box.appendChild(el("h2", {text:i === s.correct ? "That matches how it usually works" : "Not quite what I\u2019d expect"}));
+    var choices = el("div", {class:"choices"});
+    s.options.forEach(function(opt, idx){
+      var cls = "choice off";
+      if (idx === s.correct) cls = "choice right";
+      else if (idx === i) cls = "choice picked";
+      choices.appendChild(el("div", {class:cls}, [el("strong", {text:opt})]));
+    });
+    box.appendChild(choices);
+    box.appendChild(el("div", {class:"help"}, [el("h3", {text:"The reason behind it"}), el("p", {text:s.why})]));
+    var last = state.step === STAGES.length - 1;
+    box.appendChild(el("button", {class:"btn", text: last ? "See what happened" : "Next step", onclick:function(){
+      if (last){ state.step = STAGES.length; reveal(); } else { state.step += 1; stageScreen(); }
+    }}));
+    app.appendChild(box);
+    app.appendChild(footer());
+    window.scrollTo(0,0);
+  }
+
+  function reveal(){
+    clear();
+    var box = el("div", {class:"fade"});
+    box.appendChild(el("div", {class:"eyebrow", text:"The reveal"}));
+    box.appendChild(el("h2", {text:"What you asked for, and what you kept"}));
+    var card = el("div", {class:"card"});
+    var rightCount = 0, leaned = 0;
+    STAGES.forEach(function(s, i){
+      var ok = state.answers[i] === s.correct;
+      if (ok) rightCount++;
+      if (state.helps[i] === "exact" || state.helps[i] === "hint") leaned++;
+      card.appendChild(el("div", {class:"row"}, [
+        el("div", {}, [el("strong", {text:s.name}), el("div", {class:"note", text:"You chose: " + HELP[state.helps[i]].label})]),
+        el("span", {class:"tag" + (ok ? " ok" : ""), text: ok ? "Understood" : "Didn\u2019t hold on"})
+      ]));
+    });
+    box.appendChild(card);
+
+    var msg;
+    var exactCount = state.helps.filter(function(h){ return h === "exact"; }).length;
+    var calledCount = state.helps.filter(function(h){ return h === "called" || h === "call"; }).length;
+    if (exactCount === STAGES.length && rightCount < STAGES.length){
+      msg = "You took the exact numbers every time. Notice that the numbers told you what to do but not always why. That gap is the one I fell into with the pappu.";
+    } else if (exactCount === STAGES.length){
+      msg = "You took the exact numbers every time and still understood the reasons. That\u2019s the best case for a clean answer: it helped, and you stayed in the loop. It\u2019s also worth asking whether you would have, without the question at the end.";
+    } else if (calledCount > 0){
+      msg = "You reached for a person at least once. That\u2019s the option that costs the most effort and carries the most with it: a number can\u2019t tell you what \u201Cready\u201D smells like.";
+    } else if (rightCount === STAGES.length){
+      msg = "You understood every step. Whatever help you took, you held on to the reasons, and that\u2019s the part that\u2019s hard to hand over.";
+    } else {
+      msg = "You mixed approaches, and that\u2019s how most of us actually work. The useful question isn\u2019t which help was right, but which kind of help left you understanding.";
+    }
+    box.appendChild(el("p", {text:msg}));
+    box.appendChild(el("p", {class:"note", text:"No score is being kept about you. This is only a mirror."}));
+
+    box.appendChild(el("h2", {text:"One more question"}));
+    box.appendChild(el("p", {text:"Who holds a recipe, or a skill, you don\u2019t want to lose?"}));
+    var inp = el("input", {type:"text", id:"person", placeholder:"A name or a relationship, e.g. my grandmother"});
+    box.appendChild(inp);
+    box.appendChild(el("p", {}, [el("button", {class:"btn", text:"Keep this", onclick:function(){ ending(); }})]));
+    app.appendChild(box);
+    app.appendChild(footer());
+    window.scrollTo(0,0);
+  }
+
+  function ending(){
+    var v = (document.getElementById("person") || {value:""}).value.trim();
+    clear();
+    var box = el("div", {class:"fade"});
+    box.appendChild(el("div", {class:"eyebrow", text:"The last line"}));
+    box.appendChild(el("h2", {text:"The real recipe lives with someone you can call."}));
+    if (v){
+      box.appendChild(el("div", {class:"fuzzy", text:"For you: " + v + "."}));
+      box.appendChild(el("p", {text:"You don\u2019t need a better answer than the one they have. You can ask them tonight, and you can ask them what \u201Cready\u201D looks like."}));
+    } else {
+      box.appendChild(el("p", {text:"Think of someone who learned something by hand and never wrote it down. That knowledge is only ever one phone call away, until it isn\u2019t."}));
+    }
+    box.appendChild(el("p", {text:"I made this after calling my own grandmother. I\u2019m flying out to stand next to her while she makes pappu, and I won\u2019t be using a measuring cup."}));
+    box.appendChild(el("p", {class:"note", text:"AI is useful, and I used it to build this page. The question I\u2019m left with isn\u2019t whether to use it, but what I\u2019m still choosing to do myself."}));
+    box.appendChild(el("button", {class:"btn ghost", text:"Start over", onclick:restart}));
+    app.appendChild(box);
+    app.appendChild(footer());
+    window.scrollTo(0,0);
+  }
+
+  function render(){
+    if (state.step < 0) intro(); else stageScreen();
+  }
+  render();
+})();
+</script>
+</body>
+</html>
